@@ -6,8 +6,8 @@ on T1-weighted images that had already been resampled to 0.5 mm isotropic voxels
 
 Settings reported in the paper (GUI; not stored as a MATLAB batch in this repo):
 
-- Bias correction strength: 0.75
-- Preprocessing accuracy: 0.75
+- Bias correction strength (`biasstr = 0.75`)
+- Preprocessing accuracy (`accstr = 0.75`)
 - Surface reconstruction: extra fine mesh (`vdist = 0.5`)
 
 After CAT12, pial surfaces were isotropically remeshed with PyMeshLab
