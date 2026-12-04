@@ -129,7 +129,7 @@ def _artist_data_extent(ax, artist) -> tuple[float, float, float, float]:
 
 
 def _mark_rho_above_axis(ax, df: pd.DataFrame) -> None:
-    """y 上限を超える ρ を、上枠の上向き矢印と枠なし注記で示す。"""
+    """Mark ρ above the y limit with an upward arrow on the top frame and an unboxed note."""
     ymax = float(ax.get_ylim()[1])
     above = df.loc[df["m1_rho"] > ymax]
     if above.empty:
