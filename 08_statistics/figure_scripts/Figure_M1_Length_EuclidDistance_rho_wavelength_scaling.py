@@ -10,6 +10,8 @@ Four-panel row, width 7 inch.
 Panel titles are omitted. Panel letters a–d use figures.plot_config.add_panel_label.
 Y labels: Centerline length (mm), Euclidean distance (mm),
 Excess-length ratio ρ, and Wavelength.
+Panel c marks ρ above the y limit with an arrow on the top frame and an
+unboxed note, ρ = value, placed just to the left of that arrow.
 
 Style matches Figure_M1_Length_EuclidDistance_rho, with typography from
 figures/plot_config.py (axis labels and tick labels at axes_label_fontsize
@@ -114,6 +116,66 @@ def _overlay_ols_ci(ax, x_grid, yhat, lo, hi) -> None:
         linewidth=0,
         zorder=1,
     )
+
+
+def _artist_data_extent(ax, artist) -> tuple[float, float, float, float]:
+    ax.figure.canvas.draw()
+    renderer = ax.figure.canvas.get_renderer()
+    ext = artist.get_window_extent(renderer)
+    inv = ax.transData.inverted()
+    p0 = inv.transform((ext.x0, ext.y0))
+    p1 = inv.transform((ext.x1, ext.y1))
+    return min(p0[0], p1[0]), max(p0[0], p1[0]), min(p0[1], p1[1]), max(p0[1], p1[1])
+
+
+def _mark_rho_above_axis(ax, df: pd.DataFrame) -> None:
+    """y 上限を超える ρ を、上枠の上向き矢印と枠なし注記で示す。"""
+    ymax = float(ax.get_ylim()[1])
+    above = df.loc[df["m1_rho"] > ymax]
+    if above.empty:
+        return
+    arrow_len = 0.14
+    note_mid = 0.850
+    gap_yr = 1.4
+    for row in above.itertuples(index=False):
+        age = float(row.AGE)
+        rho = float(row.m1_rho)
+        text = ax.text(
+            age - gap_yr,
+            note_mid,
+            rf"$\rho = {rho:.2f}$",
+            ha="right",
+            va="center",
+            fontsize=8,
+            color="black",
+            clip_on=False,
+            zorder=7,
+        )
+        _left, right, _bottom, top = _artist_data_extent(ax, text)
+        y_mid = 0.5 * (_bottom + top)
+        x, y = text.get_position()
+        text.set_position((x + ((age - gap_yr) - right), y + (note_mid - y_mid)))
+        ann = ax.annotate(
+            "",
+            xy=(age, ymax),
+            xytext=(age, ymax - arrow_len),
+            arrowprops=dict(
+                arrowstyle="-|>",
+                color=blue_color,
+                lw=0.9,
+                mutation_scale=8,
+                shrinkA=0,
+                shrinkB=0,
+                clip_on=False,
+            ),
+            clip_on=False,
+            annotation_clip=False,
+            zorder=8,
+        )
+        ann.set_clip_on(False)
+        if ann.arrow_patch is not None:
+            ann.arrow_patch.set_clip_on(False)
+            ann.arrow_patch.set_zorder(8)
 
 
 def _style_panel(ax, *, xlabel: str, ylabel: str) -> None:
@@ -226,6 +288,7 @@ def main() -> None:
     axes[2].set_ylim(0, 1.0)
     axes[2].set_yticks([0, 0.20, 0.40, 0.60, 0.80, 1.00])
     axes[2].yaxis.set_major_formatter(FormatStrFormatter("%.2f"))
+    _mark_rho_above_axis(axes[2], df)
 
     subset = wave.dropna(
         subset=["log_lambda", "log_r", "radius_median_mm", "lambda_hat_mm", "IXI_ID"]
