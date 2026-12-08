@@ -19,6 +19,7 @@ utils_path = os.path.join(project_root, 'lib')
 mesh_path = os.path.join(project_root, '03_mesh')
 sys.path.insert(0, os.path.join(project_root, 'lib'))
 sys.path.append(mesh_path)
+sys.path.append(os.path.join(project_root, '04_centerline'))
 
 from lib import file_utils as utils
 import mesh_generation

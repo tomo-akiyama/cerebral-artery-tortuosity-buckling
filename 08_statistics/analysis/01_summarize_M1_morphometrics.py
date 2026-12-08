@@ -6,7 +6,7 @@ import os
 
 # Path to the csv file
 project_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-csv_path = os.path.join(project_root, 'results', 'participants', 'IXI_HH_participants.csv')
+csv_path = os.path.join(project_root, 'data', 'participants', 'IXI_HH_participants.csv')
 
 # Load the data
 df = pd.read_csv(csv_path)
@@ -165,7 +165,11 @@ long_df = long_df.merge(
 
 print(long_df.head())
 # Save to csv
-long_df.to_csv(os.path.join(project_root, 'results', 'participants', 'IXI_HH_m1_features_long.csv'), index=False)
+# Write beside the shipped table so regenerating does not overwrite it by default.
+long_df.to_csv(
+    os.path.join(project_root, 'data', 'm1', 'IXI_HH_m1_features_long_regenerated.csv'),
+    index=False,
+)
 
 ################################################################################
 # Vessel-level summary table (M1 segments; clustered within participants)
