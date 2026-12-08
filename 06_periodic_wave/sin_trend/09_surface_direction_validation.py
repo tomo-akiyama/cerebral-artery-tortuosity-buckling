@@ -1599,7 +1599,7 @@ def write_japanese_report(
     lines.append("1. Numerical correctness: R_out/R_tan error and boundary class for known displacement × plane mesh (direct).\n")
     lines.append("2. Recovery of known direction: via-fit reported with separate tolerances (fit_through); truth columns are generated displacements.\n")
     lines.append("3. Real-data stability: skipped if no real IDs provided. Implementation exists but placeholders do not run.\n")
-    lines.append("\nDo not claim from these results that "0.25 is optimal" or that mechanical constraint is proven.\n")
+    lines.append('\nDo not claim from these results that "0.25 is optimal" or that mechanical constraint is proven.\n')
     (out_dir / "REPORT_JA.md").write_text("\n".join(str(x) for x in lines), encoding="utf-8")
 
 
