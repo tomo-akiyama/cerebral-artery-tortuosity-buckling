@@ -133,7 +133,8 @@ for idx, cell_idx in enumerate(right_cells):
     m1_radius_median = np.median(m1_radius_arr) * voxel_size
     m1_radius_q1 = np.percentile(m1_radius_arr, 25) * voxel_size
     m1_radius_q3 = np.percentile(m1_radius_arr, 75) * voxel_size
-    m1_radius_iqr = (m1_radius_q3 - m1_radius_q1) * voxel_size
+    # q1/q3 are already in mm; do not multiply IQR by voxel_size again.
+    m1_radius_iqr = m1_radius_q3 - m1_radius_q1
     m1_radius_mean = np.mean(m1_radius_arr) * voxel_size
     m1_radius_std = np.std(m1_radius_arr, ddof=1) * voxel_size
     print(f"rt_m1_radius{idx+1}_median: {m1_radius_median:.3f} mm")
@@ -185,7 +186,8 @@ for idx, cell_idx in enumerate(left_cells):
     m1_radius_median = np.median(m1_radius_arr) * voxel_size
     m1_radius_q1 = np.percentile(m1_radius_arr, 25) * voxel_size
     m1_radius_q3 = np.percentile(m1_radius_arr, 75) * voxel_size
-    m1_radius_iqr = (m1_radius_q3 - m1_radius_q1) * voxel_size
+    # q1/q3 are already in mm; do not multiply IQR by voxel_size again.
+    m1_radius_iqr = m1_radius_q3 - m1_radius_q1
     m1_radius_mean = np.mean(m1_radius_arr) * voxel_size
     m1_radius_std = np.std(m1_radius_arr, ddof=1) * voxel_size
     print(f"lt_m1_radius{idx+1}_median: {m1_radius_median:.3f} mm")
