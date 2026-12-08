@@ -42,8 +42,6 @@ def m1_definition(directory_id, show_plots=True):
     """
     # Load the MNI template image
     project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-if project_root not in sys.path:
-    sys.path.insert(0, project_root)
     mni_template_path = os.path.join(project_root, 'data', 'raw', 'CAT12 template', 'Template_T1.nii')
     img_mni = ants.image_read(mni_template_path)
 
