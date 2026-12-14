@@ -26,10 +26,11 @@ except ModuleNotFoundError:  # pragma: no cover
 
 
 DEFAULT_RUN_ID = "run_154_baseline_v2_r0"
-_CM_TO_INCH = 1.0 / 2.54
-_FIG_WIDTH_CM = 9.0
-_FIG_WIDTH_IN = _FIG_WIDTH_CM * _CM_TO_INCH
-                                    
+# Axes-box side of Figure_M1_rho_nonlinear_patterns
+# (figsize 7.0×2.5 in, three box_aspect=1 panels, constrained_layout),
+# measured with the current rho-spline y ticks.
+_M1_PANEL_SIDE_IN = 1.7128
+# This figure only: extra gap above the axes (shared default is 3 pt).
 _PANEL_LABEL_PAD_PT = 8.0
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -50,6 +51,7 @@ from figures.plot_config import (  # noqa: E402
     add_panel_label,
     alpha,
     blue_color,
+    label_fontsize,
     ms,
     save_figure,
 )
@@ -152,36 +154,46 @@ def _add_unadjusted_ols_fit(
         return
 
 
-def _fit_height_to_square_panels(fig: plt.Figure, axes) -> None:
-    width_in = _FIG_WIDTH_IN
-    fig.set_size_inches(width_in, width_in, forward=True)
-    engine = fig.get_layout_engine()
-    for _ in range(5):
-        engine.set(rect=(0.0, 0.0, 1.0, 1.0))
-        fig.draw_without_rendering()
-        renderer = fig.canvas.get_renderer()
-        dpi = fig.dpi
-        ax_bbs = [ax.get_window_extent(renderer) for ax in axes]
-        side_px = max(bb.width for bb in ax_bbs)
-        top_extra = 0.0
-        bot_extra = 0.0
-        for ax, abb in zip(axes, ax_bbs):
-            artists = [ax.xaxis.label, ax.yaxis.label, *ax.texts]
-            artists.extend(ax.get_xticklabels())
-            artists.extend(ax.get_yticklabels())
-            for artist in artists:
-                if not artist.get_visible() or not str(getattr(artist, "get_text", lambda: "")()).strip():
-                    continue
-                bb = artist.get_window_extent(renderer)
-                top_extra = max(top_extra, bb.y1 - abb.y1)
-                bot_extra = max(bot_extra, abb.y0 - bb.y0)
-        pad_px = 4.0 / 72.0 * dpi
-        target_h_in = (bot_extra + side_px + top_extra + 2.0 * pad_px) / dpi
-        top_frac = (top_extra + pad_px) / (target_h_in * dpi)
-        top_frac = float(min(max(top_frac, 0.0), 0.3))
-        fig.set_size_inches(width_in, target_h_in, forward=True)
-        engine.set(rect=(0.0, 0.0, 1.0, 1.0 - top_frac))
+def _apply_m1_panel_size(fig: plt.Figure, axes) -> None:
+    """Set each axes box to the M1 panel side and keep label margins."""
+    side = _M1_PANEL_SIDE_IN
+    fig.set_size_inches(side * len(axes) + 2.2, side + 1.2, forward=True)
     fig.draw_without_rendering()
+    renderer = fig.canvas.get_renderer()
+    dpi = float(fig.dpi)
+    fw, fh = fig.get_size_inches()
+
+    def box_in(ax: plt.Axes) -> tuple[float, float, float, float]:
+        bb = ax.get_window_extent(renderer)
+        return bb.x0 / dpi, bb.y0 / dpi, bb.width / dpi, bb.height / dpi
+
+    boxes = [box_in(ax) for ax in axes]
+    left = boxes[0][0]
+    right = fw - (boxes[-1][0] + boxes[-1][2])
+    bottom = min(b[1] for b in boxes)
+    top = fh - max(b[1] + b[3] for b in boxes)
+    gaps = [
+        boxes[i + 1][0] - (boxes[i][0] + boxes[i][2])
+        for i in range(len(boxes) - 1)
+    ]
+    label_above = (_PANEL_LABEL_PAD_PT + label_fontsize + 2.0) / 72.0
+    top = max(top, label_above)
+    left = max(left, 0.02)
+    right = max(right, 0.02)
+    bottom = max(bottom, 0.02)
+    gaps = [max(g, 0.12) for g in gaps]
+
+    new_w = left + len(axes) * side + sum(gaps) + right
+    new_h = bottom + side + top
+    fig.set_layout_engine("none")
+    fig.set_size_inches(new_w, new_h, forward=True)
+    x = left
+    y = bottom
+    for ax, gap in zip(axes, [*gaps, 0.0]):
+        ax.set_box_aspect(None)
+        ax.set_aspect("auto")
+        ax.set_position([x / new_w, y / new_h, side / new_w, side / new_h])
+        x += side + gap
 
 
 def make_age_burden_figure(agg: pd.DataFrame) -> plt.Figure:
@@ -196,7 +208,13 @@ def make_age_burden_figure(agg: pd.DataFrame) -> plt.Figure:
     work["total_vessel_length"] = pd.to_numeric(work["total_vessel_length"], errors="coerce")
     work = work.dropna(subset=["AGE", "n_total", "total_vessel_length"]).copy()
 
-    fig, axes = plt.subplots(1, 2, figsize=(_FIG_WIDTH_IN, _FIG_WIDTH_IN), constrained_layout=True, sharex=True)
+    fig, axes = plt.subplots(
+        1,
+        2,
+        figsize=(_M1_PANEL_SIDE_IN * 2 + 2.2, _M1_PANEL_SIDE_IN + 1.2),
+        constrained_layout=True,
+        sharex=True,
+    )
     ax_a, ax_b = axes
 
     _scatter(ax_a, work["AGE"], work["total_vessel_length"])
@@ -229,7 +247,7 @@ def make_age_burden_figure(agg: pd.DataFrame) -> plt.Figure:
 
     for ax, label in zip((ax_a, ax_b), ("a", "b")):
         add_panel_label(ax, label, pad_pt=_PANEL_LABEL_PAD_PT)
-    _fit_height_to_square_panels(fig, (ax_a, ax_b))
+    _apply_m1_panel_size(fig, (ax_a, ax_b))
     for ax, label in ((ax_a, "a"), (ax_b, "b")):
         for text in list(ax.texts):
             if text.get_text() == label:
