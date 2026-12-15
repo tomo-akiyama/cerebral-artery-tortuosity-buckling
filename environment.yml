@@ -2,29 +2,30 @@ name: cerebral-tortuosity-buckling
 
 channels:
   - conda-forge
-  - defaults
+  - nodefaults
 
 dependencies:
   - python=3.10
 
   # core binary libraries (conda-forge)
+  - numpy=1.26.4
+  - scipy=1.11.4
+  - pandas=2.2.3
+
+  # data visualization (conda-forge)
+  - matplotlib=3.10.3
+  - seaborn=0.13.2
+
+  # statistical analysis (conda-forge)
+  - statsmodels=0.14.6
+  - patsy=1.0.1
+
+  # image processing and geometric analysis (conda-forge)
+  - scikit-image=0.25.2
+  - scikit-learn=1.2.2
   - vmtk=1.5.0
   - vtk=9.2.6
-  - numpy
-  - scipy
-  - pandas
-
-  # visualization (conda-forge)
-  - pyvista
-  - matplotlib
-  - seaborn
-
-  # image processing / geometry (conda-forge)
-  - scikit-image
-  - scikit-learn
-
-  # statistics (conda-forge)
-  - statsmodels
+  - pyvista=0.45.2
 
   # pip-managed packages (installed via pip in this project)
   - pip
