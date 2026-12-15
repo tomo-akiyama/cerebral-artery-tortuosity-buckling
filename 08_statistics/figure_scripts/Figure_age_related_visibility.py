@@ -34,7 +34,7 @@ _M1_PANEL_SIDE_IN = 1.7128
 _PANEL_LABEL_PAD_PT = 8.0
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
-OUT_DIR = PROJECT_ROOT / "statistics" / "figures"
+OUT_DIR = PROJECT_ROOT / "08_statistics" / "figures"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
 # Ensure project root is importable (so we can import figures/plot_config.py)

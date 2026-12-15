@@ -1,0 +1,5 @@
+variant,n_cases,n_core_all,median_abs_lambda_err_pct,median_abs_A_err_pct
+curved_baseline_sinusoid,54,51,0.5049216658140754,0.7561398304114175
+curved_short_coverage,6,6,0.30736203481409596,0.7443450448038902
+pure_sinusoid,72,72,0.00153897767593485,0.1523076488879282
+short_coverage,24,24,0.0382773812583625,0.3065749720714328

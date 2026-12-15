@@ -17,7 +17,7 @@ import pandas as pd
 
 _PKG = Path(__file__).resolve().parents[1]  # analysis_code/sin_trend
 MORPH = _PKG.parent / "morphometrics"                    
-_STATS = _PKG.parents[1] / "statistics"
+_STATS = _PKG.parents[1] / "08_statistics"
 for _p in (str(_STATS), str(MORPH), str(_PKG)):  # PKG last -> insert(0) prefers sin_trend/
     if _p not in sys.path:
         sys.path.insert(0, _p)

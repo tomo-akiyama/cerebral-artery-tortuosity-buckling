@@ -1,0 +1,3 @@
+c,role,n,n_accepted,n_rejected,acceptance,n_remaining_true_median,lambda_abs_rel_error_median_accepted,lambda_abs_rel_error_max_accepted,A_abs_rel_error_median_accepted,A_abs_rel_error_max_accepted,n_accepted_lambda_rel_gt_0p05
+0.005,base,18,18,0,18/18,3.000000000009451,0.003496655567196305,0.005644520296005595,0.006979954547036427,0.06111231091983749,0
+0.01,extra_scope,18,16,2,16/18,3.0000000000094316,0.004612273223969066,0.020992268248794743,0.019242335377895825,0.06222026410253356,0

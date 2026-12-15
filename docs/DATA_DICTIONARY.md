@@ -1,8 +1,9 @@
 # Data dictionary
 
 ## `data/participants/IXI_HH_participants.csv`
-Participant-level demographics and CAT12 morphometrics used as covariates.
-Key columns (units in brackets):
+
+Participant-level demographics and CAT12 morphometrics (n=154).  
+Public columns omit DOB/study dates and unused socio-demographic codes.
 
 | column | meaning | unit |
 |--------|---------|------|
@@ -10,11 +11,13 @@ Key columns (units in brackets):
 | AGE | age | years |
 | SEX_ID / SEX | sex coding as in IXI / analysis | — |
 | ETHNIC_ID | ethnicity code (IXI); analysis uses collapsed groups | — |
-| TIV | total intracranial volume (CAT12) | mm^3 |
-| directory_id | local case folder name (`IXI###-HH-####`) | — |
+| HEIGHT, WEIGHT, bmi | anthropometry / BMI (Table S7) | cm, kg, kg/m² |
+| TIV | total intracranial volume (CAT12) | mm³ |
+| directory_id | case folder name (`IXI###-HH-####`) | — |
 
 ## `data/m1/IXI_HH_m1_features_long.csv`
-Anatomically defined M1 segment measurements (long format; one or more paths per hemisphere).
+
+Anatomically defined M1 segment measurements (n=349 paths).
 
 | column | meaning | unit |
 |--------|---------|------|
@@ -22,17 +25,15 @@ Anatomically defined M1 segment measurements (long format; one or more paths per
 | side | left/right | — |
 | length / m1_length | centerline length \(L\) | mm |
 | euclid / euclid_distance | endpoint Euclidean distance \(L_0\) | mm |
-| TI | tortuosity index \(L/L_0\) | — |
-| m1_rho / rho | excess-length ratio \(\rho=TI-1\) | — |
+| TI / m1_ti | tortuosity index \(T=L/L_0\) | — |
+| m1_rho / rho | excess-length ratio \(\rho=T-1\) | — |
+| radius fields | inner radius \(r_i\) summaries | mm |
 | branch type fields | M1 major branch type used in regressions | — |
 
 ## `data/periodic_wave/IXI_HH_sin_trend_analysis_dataset.csv`
-Interval-level sinusoid-plus-trend results for all analyzable MCA intervals (`n=11808`).
-**Public release note:** `mca_segment` (and related MCA label metadata) are retained only for
-intervals with `core_inplane==1` (predominantly tangential periodic deviations; `n=275`).
-Labels on all other intervals were cleared for release.
 
-Selected columns:
+Interval-level sinusoid-plus-trend results for all analyzable MCA intervals (n=11,808).  
+`mca_segment` labels are retained only for `core_inplane==1` (n=275).
 
 | column | meaning | unit |
 |--------|---------|------|
@@ -42,21 +43,26 @@ Selected columns:
 | lambda_hat_mm / lambda_hat_s_mm | estimated wavelength | mm |
 | amp_hat_mm | combined amplitude \(\hat A\) | mm |
 | partial_R2 | partial \(R^2\) of sinusoid beyond linear trend | — |
-| coverage_hat / N_cyc-like fields | fitted cycle count \(\hat N_{cyc}\) | — |
+| coverage_hat | fitted cycle count \(\hat N_{cyc}\) | — |
 | R_tan / R_out | tangential / normal squared-displacement fractions | — |
 | plane_class | directional class vs brain surface | — |
 | core_periodic, core_inplane | qualification flags used in the paper | — |
 | AGE, SEX, ethnicity, TIV^{1/3}, side | merged covariates | mixed |
 
 ## `data/periodic_wave/core_inplane.csv`
-Subset with `core_inplane==1` (`n=275`), used for primary wavelength–diameter and amplitude analyses.
+
+Subset with `core_inplane==1` (n=275).
 
 ## `data/simulation/.../P_coupling.npz`
-Saved ACTIVE simulation trajectory (`L0=100` mm, `N=1000`, `dt=0.01` yr, `g=0.35` mm/yr, `mu=0.005`).
-Arrays include displacement field snapshots, axial force \(P(t)\), and metadata.
+
+ACTIVE simulation trajectory (\(L_0=100\) mm, \(N=1000\), \(dt=0.01\) yr, \(g=0.35\) mm/yr, \(\mu=0.005\)).
 
 ## `data/statistics/*.csv`
-Regression coefficients, piecewise/spline/bootstrap summaries for Main/SI tables.
+
+Paper-facing regression / piecewise / bootstrap / post hoc summaries
+(\(\rho\), length, Euclidean distance; cluster-robust by `IXI_ID`).
 
 ## `data/validation/*`
-Summary-only synthetic-centerline validation outputs (large per-case CSVs omitted).
+
+Synthetic-centerline validation summaries for SI Tables S6 / S8
+(156-case accuracy; curvature grid; Suite A 432; Suite B 20×500).

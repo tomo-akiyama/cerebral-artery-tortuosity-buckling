@@ -37,7 +37,7 @@ import matplotlib.pyplot as plt
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DATA_PATH = PROJECT_ROOT / "data" / "participants" / "IXI_HH_participants.csv"
-OUT_DIR = PROJECT_ROOT / "statistics" / "figures"
+OUT_DIR = PROJECT_ROOT / "08_statistics" / "figures"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 OUT_PDF = OUT_DIR / "Figure_age_sex_distribution.pdf"
 

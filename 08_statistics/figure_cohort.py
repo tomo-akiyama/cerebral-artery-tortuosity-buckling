@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pandas as pd
 
-_VALIDATION = Path(__file__).resolve().parent / "11_model_validation.py"
+_VALIDATION = Path(__file__).resolve().parent / "analysis" / "11_model_validation.py"
 _RELEASE_CSV = (
     Path(__file__).resolve().parents[1]
     / "data"

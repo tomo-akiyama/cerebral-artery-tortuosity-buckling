@@ -35,7 +35,7 @@ from patsy import dmatrix
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DATA_PATH = PROJECT_ROOT / "data" / "m1" / "IXI_HH_m1_features_long.csv"
-OUT_DIR = PROJECT_ROOT / "statistics" / "figures"
+OUT_DIR = PROJECT_ROOT / "08_statistics" / "figures"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
 # Ensure project root is importable (so we can import figures/plot_config.py)

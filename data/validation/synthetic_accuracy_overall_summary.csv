@@ -1,0 +1,2 @@
+analysis,n_cases,n_core_all,n_rejected_coverage,median_abs_rel_error_lambda_vs_baseline_pct,median_abs_A_error_pct
+accuracy_amp_wavelength_phase_and_short_coverage,156,153,3,0.0405353339427705,0.4838045439165328

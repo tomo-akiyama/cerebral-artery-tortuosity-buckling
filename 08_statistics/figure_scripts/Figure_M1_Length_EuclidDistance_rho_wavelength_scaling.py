@@ -38,13 +38,13 @@ STAT_DIR = Path(__file__).resolve().parents[1]
 if str(STAT_DIR) not in sys.path:
     sys.path.insert(0, str(STAT_DIR))
 M1_DATA_PATH = PROJECT_ROOT / "data" / "m1" / "IXI_HH_m1_features_long.csv"
-OUT_DIR = PROJECT_ROOT / "statistics" / "figures"
+OUT_DIR = PROJECT_ROOT / "08_statistics" / "figures"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
-if str(PROJECT_ROOT / "statistics") not in sys.path:
-    sys.path.insert(0, str(PROJECT_ROOT / "statistics"))
+if str(PROJECT_ROOT / "08_statistics") not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT / "08_statistics"))
 
 import figures.plot_config  # noqa: E402, F401
 from figures.plot_config import (  # noqa: E402

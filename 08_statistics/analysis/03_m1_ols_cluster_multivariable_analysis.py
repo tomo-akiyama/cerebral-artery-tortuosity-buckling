@@ -3,8 +3,8 @@
 
 """Public pipeline module: 03 m1 ols cluster multivariable analysis.
 
-When the largest rho is isolated from the next value, a sensitivity refit
-that drops that one vessel is saved. Primary estimates keep the vessel.
+Post hoc sensitivity (SI Appendix): refit the multivariable single-slope
+rho model after excluding the single highest-rho M1 segment. Primary keeps it.
 """
 
 from __future__ import annotations
@@ -21,8 +21,8 @@ from patsy import dmatrix
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DATA_PATH = PROJECT_ROOT / "data" / "m1" / "IXI_HH_m1_features_long.csv"
-OUT_RESULTS = PROJECT_ROOT / "statistics" / "results"
-OUT_FIGURES = PROJECT_ROOT / "statistics" / "figures"
+OUT_RESULTS = PROJECT_ROOT / "data" / "statistics"
+OUT_FIGURES = PROJECT_ROOT / "08_statistics" / "figures"
 
 OUT_RESULTS.mkdir(parents=True, exist_ok=True)
 OUT_FIGURES.mkdir(parents=True, exist_ok=True)
@@ -31,7 +31,8 @@ OUT_FIGURES.mkdir(parents=True, exist_ok=True)
       
 # =============================================================================
                                
-ALWAYS_SHOW_WINDOWS = True
+ALWAYS_SHOW_WINDOWS = False
+WRITE_LEGACY_LNTI_OUTPUTS = False  # paper uses rho; keep ln(T) code path off by default
 
                                              
 SPLINE_DF = 3
@@ -134,29 +135,21 @@ def build_covariate_terms(df: pd.DataFrame) -> List[str]:
     return terms
 
 
-def isolated_extreme_rho_row(df_rho: pd.DataFrame) -> Optional[pd.Series]:
+def max_rho_segment_row(df_rho: pd.DataFrame) -> Optional[pd.Series]:
     """
-    Return the single highest-rho row when it is isolated from the next value.
+    Identify the M1 segment with the largest excess-length ratio (rho).
 
-    Isolated means the gap from the maximum to the second value exceeds both
-    0.25 and five times the gap between the second and third values.
-    Returns None when no such row exists.
+    Matches the SI post hoc description (highest rho, more than twice the
+    next value). Exclusion uses IXI_ID + side so only that segment is dropped.
     """
-    if len(df_rho) < 3 or "rho" not in df_rho.columns:
+    if len(df_rho) < 2 or "rho" not in df_rho.columns:
         return None
     ordered = df_rho.sort_values(
         ["rho", "IXI_ID", "side"], ascending=[False, True, True]
     )
-    top = float(ordered.iloc[0]["rho"])
-    second = float(ordered.iloc[1]["rho"])
-    third = float(ordered.iloc[2]["rho"])
-    gap_to_next = top - second
-    next_gap = second - third
-    if gap_to_next <= max(0.25, 5.0 * next_gap):
-        return None
     row = ordered.iloc[0].copy()
-    row["next_rho"] = second
-    row["gap_to_next_rho"] = gap_to_next
+    row["next_rho"] = float(ordered.iloc[1]["rho"])
+    row["gap_to_next_rho"] = float(row["rho"]) - float(row["next_rho"])
     return row
 
 
@@ -515,24 +508,17 @@ def main(
         cov_str=cov_str,
     )
 
-    # Refit rho models without the one isolated extreme vessel. Primary models keep it.
-    extreme_rho = isolated_extreme_rho_row(df_rho)
+    # SI post hoc: drop only the highest-rho M1 segment; refit linear multivariable rho.
+    extreme_rho = max_rho_segment_row(df_rho)
     df_rho_excl: Optional[pd.DataFrame] = None
-    pw_rho_excl_df: Optional[pd.DataFrame] = None
     res_rho_lin = None
     res_rho_lin_excl = None
     if extreme_rho is not None:
         keep = ~(
-            (df_rho["IXI_ID"] == extreme_rho["IXI_ID"])
-            & (df_rho["side"] == extreme_rho["side"])
+            (df_rho["IXI_ID"].astype(str) == str(extreme_rho["IXI_ID"]))
+            & (df_rho["side"].astype(str) == str(extreme_rho["side"]))
         )
         df_rho_excl = df_rho.loc[keep].copy()
-        pw_rho_excl_df = candidate_breakpoint_piecewise_table(
-            df_rho_excl,
-            "rho",
-            candidate_knots=list(knots),
-            cov_str=cov_str,
-        )
         res_rho_lin = fit_ols_cluster(df_rho, f"rho ~ AGE + {cov_str}")
         res_rho_lin_excl = fit_ols_cluster(df_rho_excl, f"rho ~ AGE + {cov_str}")
 
@@ -547,13 +533,20 @@ def main(
     ]
     summary_df = pd.DataFrame(summary_rows)
     summary_out_csv = OUT_RESULTS / "m1_T_lnT_linear_spline_piecewise_summary.csv"
-    summary_df.to_csv(summary_out_csv, index=False)
+    if WRITE_LEGACY_LNTI_OUTPUTS:
+        summary_df.to_csv(summary_out_csv, index=False)
 
     # Full coefficient tables (multivariable covariates; cluster-robust inference)
     coef_tables = []
-    coef_tables.append(
-        coef_table_cluster_robust(res_lnti_lin).assign(model="lnTI_linear", dataset="TI>0")
-    )
+    if WRITE_LEGACY_LNTI_OUTPUTS:
+        coef_tables.append(
+            coef_table_cluster_robust(res_lnti_lin).assign(model="lnTI_linear", dataset="TI>0")
+        )
+    # Paper primary multivariable outcomes include rho (AGE slope equals TI when intercept present).
+    if res_rho_lin is not None:
+        coef_tables.append(
+            coef_table_cluster_robust(res_rho_lin).assign(model="rho_linear", dataset="all")
+        )
     coef_tables.append(
         coef_table_cluster_robust(res_ti_lin).assign(model="TI_linear", dataset="all")
     )
@@ -569,9 +562,10 @@ def main(
 
     # Save with new name (breakpoint) and legacy name (knot) for compatibility
     pw_out_csv = OUT_RESULTS / "lnTI_candidate_breakpoint_piecewise_table.csv"
-    pw_df.to_csv(pw_out_csv, index=False)
     pw_out_csv_legacy = OUT_RESULTS / "lnTI_candidate_knot_piecewise_table.csv"
-    pw_df.rename(columns={"breakpoint": "knot"}).to_csv(pw_out_csv_legacy, index=False)
+    if WRITE_LEGACY_LNTI_OUTPUTS:
+        pw_df.to_csv(pw_out_csv, index=False)
+        pw_df.rename(columns={"breakpoint": "knot"}).to_csv(pw_out_csv_legacy, index=False)
 
     # ρ piecewise table for statistics/table_scripts/Table_m1_piecewise_models_rho.py
     # Values are stored unrounded; display rounding is applied only in the table script.
@@ -579,11 +573,8 @@ def main(
     pw_rho_df.to_csv(pw_rho_out_csv, index=False)
 
     extreme_rho_out_csv = OUT_RESULTS / "rho_extreme_observation.csv"
-    pw_rho_excl_out_csv = (
-        OUT_RESULTS / "rho_candidate_breakpoint_piecewise_table_excluding_extreme.csv"
-    )
     rho_lin_sens_out_csv = OUT_RESULTS / "rho_linear_AGE_excluding_extreme.csv"
-    if extreme_rho is not None and df_rho_excl is not None and pw_rho_excl_df is not None:
+    if extreme_rho is not None and df_rho_excl is not None:
         pd.DataFrame(
             [
                 {
@@ -599,7 +590,6 @@ def main(
                 }
             ]
         ).to_csv(extreme_rho_out_csv, index=False)
-        pw_rho_excl_df.to_csv(pw_rho_excl_out_csv, index=False)
         lin_rows = []
         for label, res in (
             ("full_sample", res_rho_lin),
@@ -714,7 +704,8 @@ def main(
             seed=int(bootstrap_seed),
         )
         boot_out_csv = OUT_RESULTS / "lnTI_candidate_breakpoint_cluster_bootstrap.csv"
-        boot_df.to_csv(boot_out_csv, index=False)
+        if WRITE_LEGACY_LNTI_OUTPUTS:
+            boot_df.to_csv(boot_out_csv, index=False)
         # legacy name
         boot_out_csv_legacy = OUT_RESULTS / "lnTI_candidate_knot_cluster_bootstrap.csv"
         boot_df.rename(columns={"best_breakpoint_aic": "best_knot_aic"}).to_csv(
@@ -746,7 +737,8 @@ def main(
     scatter_df = df.copy()
     scatter_df["ln_m1_ti"] = np.where(scatter_df["m1_ti"] > 0, np.log(scatter_df["m1_ti"]), np.nan)
     scatter_out = OUT_RESULTS / "m1_scatter_with_lnTI.csv"
-    scatter_df[["IXI_ID", "side", "AGE", "m1_ti", "ln_m1_ti"]].to_csv(scatter_out, index=False)
+    if WRITE_LEGACY_LNTI_OUTPUTS:
+        scatter_df[["IXI_ID", "side", "AGE", "m1_ti", "ln_m1_ti"]].to_csv(scatter_out, index=False)
 
     pred_df_out = pd.DataFrame(
         {
@@ -761,7 +753,8 @@ def main(
         }
     )
     pred_out = OUT_RESULTS / f"lnTI_spline_predictions_and_slopes_df{int(spline_df)}.csv"
-    pred_df_out.to_csv(pred_out, index=False)
+    if WRITE_LEGACY_LNTI_OUTPUTS:
+        pred_df_out.to_csv(pred_out, index=False)
 
     # --------------------------------------------------
     # Print final summary
@@ -835,10 +828,10 @@ def main(
         ].to_string(index=False)
     )
 
-    if extreme_rho is not None and pw_rho_excl_df is not None and res_rho_lin is not None and res_rho_lin_excl is not None:
+    if extreme_rho is not None and res_rho_lin is not None and res_rho_lin_excl is not None:
         age_all = summarize_inference(res_rho_lin, "AGE")
         age_ex = summarize_inference(res_rho_lin_excl, "AGE")
-        print("\nIsolated extreme rho (excluded only in the sensitivity below; primary models keep it):")
+        print("\nPost hoc sensitivity (highest-rho M1 segment excluded; primary models keep it):")
         print(
             f"  IXI_ID={extreme_rho['IXI_ID']} side={extreme_rho['side']} "
             f"AGE={float(extreme_rho['AGE']):.2f} "
@@ -847,22 +840,11 @@ def main(
             f"gap={float(extreme_rho['gap_to_next_rho']):.3f})"
         )
         print(
-            "  Linear rho ~ AGE + covariates, cluster-robust AGE slope: "
-            f"full beta={age_all['beta']:.6f} (p={age_all['p']:.4g}); "
-            f"excluding this vessel beta={age_ex['beta']:.6f} (p={age_ex['p']:.4g})"
-        )
-        print("  Piecewise rho excluding this vessel:")
-        print(
-            pw_rho_excl_df[
-                [
-                    "breakpoint",
-                    "pre_breakpoint_slope_beta1",
-                    "slope_change_beta2",
-                    "post_breakpoint_slope_beta1_plus_beta2",
-                    "wald_p_beta2_unadjusted_exploratory",
-                    "n_<breakpoint>/n_>=breakpoint (participants)",
-                ]
-            ].to_string(index=False)
+            "  Multivariable single-slope rho ~ AGE + covariates, cluster-robust AGE: "
+            f"full n={int(res_rho_lin.nobs)} beta={age_all['beta']:.6f} "
+            f"(95% CI {age_all['ci_low']:.6f}–{age_all['ci_high']:.6f}, p={age_all['p']:.4g}); "
+            f"excluding this segment n={int(res_rho_lin_excl.nobs)} beta={age_ex['beta']:.6f} "
+            f"(95% CI {age_ex['ci_low']:.6f}–{age_ex['ci_high']:.6f}, p={age_ex['p']:.4g})"
         )
 
     # M1 length piecewise at the most frequent bootstrap breakpoint (Fig.4)
@@ -910,7 +892,6 @@ def main(
     print(f"- {pw_rho_out_csv}")
     if extreme_rho is not None:
         print(f"- {extreme_rho_out_csv}")
-        print(f"- {pw_rho_excl_out_csv}")
         print(f"- {rho_lin_sens_out_csv}")
     print(f"- {coef_out_csv}")
     print(f"- {scatter_out}")
