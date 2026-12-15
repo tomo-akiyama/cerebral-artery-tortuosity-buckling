@@ -410,7 +410,7 @@ def _style_snapshot_panel_like_fig13(
     ylim=None,
     *,
     show_ylabel: bool = True,
-    xlabel: str = r"Wave number, $k$",
+    xlabel: str = r"Wavenumber, $k$",
     ylabel: str = r"Growth rate, $\sigma$",
 ):
     ax.set_xlim(xlim[0], xlim[1])
@@ -558,7 +558,7 @@ def _render_dispersion_snapshot_panels(
     P_cr_theory: float,
     panel_labels: Sequence[str] | None = None,
     match_three_snapshot_equal_boxes: bool = False,
-    xlabel: str = r"Wave number, $k$",
+    xlabel: str = r"Wavenumber, $k$",
     ylabel: str = r"Growth rate, $\sigma$",
 ) -> plt.Figure:
     if match_three_snapshot_equal_boxes:
@@ -728,7 +728,7 @@ def make_dispersion_snapshots_three_stages_figure(
         P_cr_theory=P_cr_theory,
         panel_labels=None,
         match_three_snapshot_equal_boxes=True,
-        xlabel=r"Wave number, $k$ (mm$^{-1}$)",
+        xlabel=r"Wavenumber, $k$ (mm$^{-1}$)",
         ylabel=r"Growth rate, $\sigma$ (yr$^{-1}$)",
     )
     from simulation.Figure_h_evolution_and_spacetime import (
