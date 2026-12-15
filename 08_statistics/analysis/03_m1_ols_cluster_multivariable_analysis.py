@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 
-"""Public pipeline module: 03 m1 ols cluster multivariable analysis."""
+"""Public pipeline module: 03 m1 ols cluster multivariable analysis.
+
+When the largest rho is isolated from the next value, a sensitivity refit
+that drops that one vessel is saved. Primary estimates keep the vessel.
+"""
 
 from __future__ import annotations
 from pathlib import Path
@@ -128,6 +132,32 @@ def build_covariate_terms(df: pd.DataFrame) -> List[str]:
         if col in df.columns:
             terms.append(term)
     return terms
+
+
+def isolated_extreme_rho_row(df_rho: pd.DataFrame) -> Optional[pd.Series]:
+    """
+    Return the single highest-rho row when it is isolated from the next value.
+
+    Isolated means the gap from the maximum to the second value exceeds both
+    0.25 and five times the gap between the second and third values.
+    Returns None when no such row exists.
+    """
+    if len(df_rho) < 3 or "rho" not in df_rho.columns:
+        return None
+    ordered = df_rho.sort_values(
+        ["rho", "IXI_ID", "side"], ascending=[False, True, True]
+    )
+    top = float(ordered.iloc[0]["rho"])
+    second = float(ordered.iloc[1]["rho"])
+    third = float(ordered.iloc[2]["rho"])
+    gap_to_next = top - second
+    next_gap = second - third
+    if gap_to_next <= max(0.25, 5.0 * next_gap):
+        return None
+    row = ordered.iloc[0].copy()
+    row["next_rho"] = second
+    row["gap_to_next_rho"] = gap_to_next
+    return row
 
 
 def piecewise(df: pd.DataFrame, breakpoint: float) -> pd.DataFrame:
@@ -485,6 +515,27 @@ def main(
         cov_str=cov_str,
     )
 
+    # Refit rho models without the one isolated extreme vessel. Primary models keep it.
+    extreme_rho = isolated_extreme_rho_row(df_rho)
+    df_rho_excl: Optional[pd.DataFrame] = None
+    pw_rho_excl_df: Optional[pd.DataFrame] = None
+    res_rho_lin = None
+    res_rho_lin_excl = None
+    if extreme_rho is not None:
+        keep = ~(
+            (df_rho["IXI_ID"] == extreme_rho["IXI_ID"])
+            & (df_rho["side"] == extreme_rho["side"])
+        )
+        df_rho_excl = df_rho.loc[keep].copy()
+        pw_rho_excl_df = candidate_breakpoint_piecewise_table(
+            df_rho_excl,
+            "rho",
+            candidate_knots=list(knots),
+            cov_str=cov_str,
+        )
+        res_rho_lin = fit_ols_cluster(df_rho, f"rho ~ AGE + {cov_str}")
+        res_rho_lin_excl = fit_ols_cluster(df_rho_excl, f"rho ~ AGE + {cov_str}")
+
     # --------------------------------------------------
     # Save tabular results
     # --------------------------------------------------
@@ -526,6 +577,38 @@ def main(
     # Values are stored unrounded; display rounding is applied only in the table script.
     pw_rho_out_csv = OUT_RESULTS / "rho_candidate_breakpoint_piecewise_table.csv"
     pw_rho_df.to_csv(pw_rho_out_csv, index=False)
+
+    extreme_rho_out_csv = OUT_RESULTS / "rho_extreme_observation.csv"
+    pw_rho_excl_out_csv = (
+        OUT_RESULTS / "rho_candidate_breakpoint_piecewise_table_excluding_extreme.csv"
+    )
+    rho_lin_sens_out_csv = OUT_RESULTS / "rho_linear_AGE_excluding_extreme.csv"
+    if extreme_rho is not None and df_rho_excl is not None and pw_rho_excl_df is not None:
+        pd.DataFrame(
+            [
+                {
+                    "IXI_ID": extreme_rho["IXI_ID"],
+                    "side": extreme_rho["side"],
+                    "AGE": float(extreme_rho["AGE"]),
+                    "m1_ti": float(extreme_rho["m1_ti"]),
+                    "rho": float(extreme_rho["rho"]),
+                    "next_rho": float(extreme_rho["next_rho"]),
+                    "gap_to_next_rho": float(extreme_rho["gap_to_next_rho"]),
+                    "n_excluded_rows": 1,
+                    "n_remaining": int(len(df_rho_excl)),
+                }
+            ]
+        ).to_csv(extreme_rho_out_csv, index=False)
+        pw_rho_excl_df.to_csv(pw_rho_excl_out_csv, index=False)
+        lin_rows = []
+        for label, res in (
+            ("full_sample", res_rho_lin),
+            ("excluding_extreme_rho", res_rho_lin_excl),
+        ):
+            if res is None:
+                continue
+            lin_rows.append({"sample": label, **summarize_inference(res, "AGE")})
+        pd.DataFrame(lin_rows).to_csv(rho_lin_sens_out_csv, index=False)
 
     # --------------------------------------------------
     # Figures (recommended set)
@@ -752,6 +835,36 @@ def main(
         ].to_string(index=False)
     )
 
+    if extreme_rho is not None and pw_rho_excl_df is not None and res_rho_lin is not None and res_rho_lin_excl is not None:
+        age_all = summarize_inference(res_rho_lin, "AGE")
+        age_ex = summarize_inference(res_rho_lin_excl, "AGE")
+        print("\nIsolated extreme rho (excluded only in the sensitivity below; primary models keep it):")
+        print(
+            f"  IXI_ID={extreme_rho['IXI_ID']} side={extreme_rho['side']} "
+            f"AGE={float(extreme_rho['AGE']):.2f} "
+            f"T={float(extreme_rho['m1_ti']):.3f} rho={float(extreme_rho['rho']):.3f} "
+            f"(next rho={float(extreme_rho['next_rho']):.3f}, "
+            f"gap={float(extreme_rho['gap_to_next_rho']):.3f})"
+        )
+        print(
+            "  Linear rho ~ AGE + covariates, cluster-robust AGE slope: "
+            f"full beta={age_all['beta']:.6f} (p={age_all['p']:.4g}); "
+            f"excluding this vessel beta={age_ex['beta']:.6f} (p={age_ex['p']:.4g})"
+        )
+        print("  Piecewise rho excluding this vessel:")
+        print(
+            pw_rho_excl_df[
+                [
+                    "breakpoint",
+                    "pre_breakpoint_slope_beta1",
+                    "slope_change_beta2",
+                    "post_breakpoint_slope_beta1_plus_beta2",
+                    "wald_p_beta2_unadjusted_exploratory",
+                    "n_<breakpoint>/n_>=breakpoint (participants)",
+                ]
+            ].to_string(index=False)
+        )
+
     # M1 length piecewise at the most frequent bootstrap breakpoint (Fig.4)
     if best_boot_breakpoint is not None and np.isfinite(best_boot_breakpoint):
         dlen = piecewise(df, float(best_boot_breakpoint))
@@ -795,6 +908,10 @@ def main(
     print(f"- {pw_out_csv}")
     print(f"- {pw_out_csv_legacy}")
     print(f"- {pw_rho_out_csv}")
+    if extreme_rho is not None:
+        print(f"- {extreme_rho_out_csv}")
+        print(f"- {pw_rho_excl_out_csv}")
+        print(f"- {rho_lin_sens_out_csv}")
     print(f"- {coef_out_csv}")
     print(f"- {scatter_out}")
     print(f"- {pred_out}")
