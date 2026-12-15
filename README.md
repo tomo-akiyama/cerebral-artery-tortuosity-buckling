@@ -63,7 +63,7 @@ preserve historical import names.
 7. `04_centerline/run_centerline_extraction.py` — VMTK; smooth 1.2×100; resample 0.1 mm.  
 8. `05_m1_analysis/` — M1 endpoints and $L$, $L_0$, $\rho$.  
 9. `06_periodic_wave/sin_trend/01_*.py` → `03_*.py` → `04_*.py` — periodic-wave quantification.  
-10. `07_validation` / `10_*`–`16_*` — synthetic accuracy tests (optional regenerate).  
+10. `07_validation` / `10_*`–`14_*` — synthetic accuracy tests (optional regenerate).  
 11. `08_statistics/analysis/` + `figure_scripts/` / `table_scripts/` — regressions and Main/SI outputs.  
 12. `09_simulation/buckling_simulation_P_coupling.py` — numerical model; figures via `simulation_figure_config.py`.
 
