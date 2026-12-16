@@ -1,6 +1,16 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Generate paper figure: Figure_dispersion_P_coupling."""
+"""
+dispersion relation σ(k,t) = (P(t) k^2 - EI k^4 - k_s) / μ のスナップショット図を生成するスクリプト。
+
+保存済みシミュレーション結果（simulation_figure_config.py の ACTIVE_RUN）を読み込み、本スクリプト内で独立に作成する。
+
+出力（simulation/figures/ 内）:
+  - Figure_dispersion_snapshots.pdf（4時刻の横並びスナップショット）
+  - Figure_dispersion_snapshots_three_stages.pdf（Pre-buckling / Super-exponent growth / Slow growth の3パネル）
+
+GIF アニメーションは同ディレクトリの Gif_dispersion_P_coupling.py で生成する。
+"""
 
 import os
 import sys
@@ -49,6 +59,7 @@ from matplotlib.transforms import blended_transform_factory
 
 
 def _add_panel_label_above_yaxis(ax, label: str) -> None:
+    """パネルラベルを ax の y 軸（左 spine）の真上に配置する。"""
     fig = ax.figure
     fig.draw_without_rendering()
     renderer = fig.canvas.get_renderer()
@@ -69,18 +80,18 @@ def _add_panel_label_above_yaxis(ax, label: str) -> None:
         clip_on=False,
     )
 
-                      
+# 図サイズ（inch）— 本スクリプト固有
 _FIG_FIGSIZE = (7.0, 2.5)
-                               
+# constrained_layout 余白（微調整はここ）
 _CONSTRAINED_LAYOUT_W_PAD = 0.06
 _CONSTRAINED_LAYOUT_H_PAD = 0.10
-                             
+# パネル e（左端）左 y 軸ラベルと軸線の距離（pt）
 _LEFT_YLABEL_LABELPAD = 6.0
 _SNAPSHOT_LINE_LW = 2.0
 _SNAPSHOT_XTICK_STEP = 0.1
 DEFAULT_MODE_NS: Tuple[int, ...] = (1, 2, 3, 4, 5, 6)
 _SNAPSHOT_MODE_NS = DEFAULT_MODE_NS
-_SNAPSHOT_TRANSIENT_T = 20.0                                                       
+_SNAPSHOT_TRANSIENT_T = 20.0  # III パネル（Quadratic-exponent growth）の目標時刻（保存点に最近傍マッチ）
 _SNAPSHOT_PANEL_TITLES: Tuple[str, ...] = (
     "Phase I",
     "Phase II",
@@ -95,12 +106,12 @@ _THREE_STAGE_PANEL_TITLES: Tuple[str, ...] = (
 _MS_MODE_NORMAL = ms * 1.4
 _MS_MODE_PEAK = ms * 2.6
 _SNAPSHOT_MODE_LABEL_ROTATION = 35
-_SNAPSHOT_PANEL_WSPACE = 0.04                                    
-_SNAPSHOT_LAYOUT_RECT = (0.0, 0.0, 0.999, 1.0)                   
+_SNAPSHOT_PANEL_WSPACE = 0.04  # 4 パネル間の均等な間隔（constrained_layout）
+_SNAPSHOT_LAYOUT_RECT = (0.0, 0.0, 0.999, 1.0)  # 右端パネルと外枠のわずかな余白
 
-                                  
+# k 軸範囲（Wavenumber, k）。ここで手動調整する。
 _SNAPSHOT_XLIM: tuple[float, float] = (0.0, 0.35)
-                                                               
+# σ(k) スナップショット（4パネル共通）の y 軸範囲（Growth rate, σ = D/μ）。ここで手動調整する。
 _SNAPSHOT_YLIM: tuple[float, float] = (-6.0, 2.0)
 
 
@@ -113,7 +124,7 @@ def apply_constrained_layout_pads(fig: plt.Figure) -> None:
     )
 
 
-                                                 
+# スナップショット4: Relaxed — P がピークを過ぎ P_cr に十分近づいた後の時刻
 _P_NEAR_P_CR_REL_TOL = 0.08
 _POST_PEAK_TIME_FRAC = 0.25
 
@@ -130,6 +141,7 @@ def compute_dispersion(k_vals, P_val, EI_val, k_s_val, mu_val):
 
 
 def get_dispersion_k_grid(EI_val, k_s_val, L0_val, n_pts=1000):
+    """分散関係プロット用の k グリッドと k_max を返す。"""
     k_cr_local = (k_s_val / EI_val) ** 0.25
     k_max_disp = 2.5 * k_cr_local
     k_vals = np.linspace(0.0, k_max_disp, n_pts)
@@ -150,6 +162,11 @@ def collect_mode_points(
     mode_ns: Sequence[int] = DEFAULT_MODE_NS,
     y_range: Optional[Tuple[float, float]] = None,
 ) -> Tuple[list[ModePoint], Optional[int]]:
+    """
+    k_n = 2πn/L0 上の σ(k_n) を収集。y_range 指定時は表示範囲内のモードのみ。
+    戻り値: (mode_points, n_peak)。n_peak は σ ≥ 0 の離散モード中で σ が最大の n
+    （不安定モードが無いときは None）。
+    """
     k_max = float(k_vals[-1]) if k_vals.size else 0.0
     points: list[ModePoint] = []
     for n_mode in mode_ns:
@@ -178,8 +195,17 @@ def plot_dispersion_curve(
     lw: float,
     linestyle: str = "-",
     zorder: int = 3,
+    clip_on: bool = True,
 ) -> None:
-    ax.plot(k_vals, sigma, color=color, lw=lw, linestyle=linestyle, zorder=zorder)
+    ax.plot(
+        k_vals,
+        sigma,
+        color=color,
+        lw=lw,
+        linestyle=linestyle,
+        zorder=zorder,
+        clip_on=clip_on,
+    )
 
 
 def plot_mode_markers(
@@ -193,6 +219,7 @@ def plot_mode_markers(
     edgewidth: float = 0.8,
     zorder: int = 4,
 ) -> None:
+    """σ < 0: 塗りつぶし丸、σ ≥ 0: 白抜き丸。σ ≥ 0 のうち最大成長率モードのみ大きい丸。"""
     neg_k, neg_y, neg_s = [], [], []
     pos_k, pos_y, pos_s = [], [], []
     for p in points:
@@ -242,6 +269,7 @@ def set_mode_marker_scatter_data(
     ms_normal: float,
     ms_peak: float,
 ) -> None:
+    """FuncAnimation 用: 既存 scatter の offsets / sizes を更新。"""
     neg_offsets, neg_sizes = [], []
     pos_offsets, pos_sizes = [], []
     for p in points:
@@ -274,6 +302,7 @@ def set_mode_marker_scatter_data(
 
 
 def dispersion_ylim_tight(sigma_flat, lo_pct=1.5, hi_pct=98.5, pad_frac=0.10):
+    """σ(k) 曲線の y 軸範囲（百分位で外れ値を抑える）。"""
     a = np.asarray(sigma_flat, dtype=float)
     a = a[np.isfinite(a)]
     if a.size == 0:
@@ -286,6 +315,7 @@ def dispersion_ylim_tight(sigma_flat, lo_pct=1.5, hi_pct=98.5, pad_frac=0.10):
 
 
 def sigma_max_series(t_saved, P_saved, k_vals, EI_val, k_s_val, mu):
+    """各保存時刻での max_k σ(k,t)。"""
     out = np.empty(len(t_saved), dtype=float)
     for i, P_i in enumerate(P_saved):
         sig = compute_dispersion(k_vals, float(P_i), EI_val, k_s_val, mu)
@@ -306,6 +336,16 @@ def find_dispersion_snapshot_indices(
     age_offset: float | None = None,
     meta=None,
 ):
+    """
+    4フェーズの保存インデックスを返す。
+
+    1. Pre-buckling: t=0
+    2. t_cr_sim: H(t)=max_x|h-h̄| が最小となる時刻（数値臨界; 減衰→成長の転換点）
+    3. Quadratic-exponent growth: t = _SNAPSHOT_TRANSIENT_T（保存点に最近傍）
+    4. Load-relaxed slow-growth: P のピーク後、十分時間が経ち |P−P_cr|/P_cr が小さい時刻
+
+    時刻 t はシミュレーション時間（0 起点）で扱う。
+    """
     t = as_simulation_time(
         np.asarray(t_saved, dtype=float),
         age_offset=age_offset,
@@ -360,6 +400,7 @@ def find_dispersion_snapshot_indices(
 
 
 def _snapshot_time_title(t: float) -> str:
+    """スナップショットパネルの時刻タイトル（例: $t=0$ yr）。"""
     t_f = float(t)
     if abs(t_f) < 1e-9:
         return r"$t=0$ yr"
@@ -373,6 +414,13 @@ def find_dispersion_three_stage_snapshot_indices(
     age_offset: float | None = None,
     meta=None,
 ):
+    """
+    3段階スナップショットの保存インデックスを返す。
+
+    1. Pre-buckling: t=0
+    2. Super-exponent growth: t_rise_sim（H(t) が H_rise を初めて超える保存時刻）
+    3. Slow growth: 最終保存時刻 t_end
+    """
     t = as_simulation_time(
         np.asarray(t_saved, dtype=float),
         age_offset=age_offset,
@@ -390,7 +438,7 @@ def find_dispersion_three_stage_snapshot_indices(
     )
     if not rise_sim["ok"]:
         raise RuntimeError(
-            f"Could not estimate t_rise_sim from first H(t)>{_DEFAULT_H_RISE:g} mm crossing."
+            f"t_rise_simをH(t)>{_DEFAULT_H_RISE:g} mm の初回 crossing から推定できなかった。"
         )
     idx_rise = int(rise_sim["idx_cross"])
 
@@ -413,6 +461,7 @@ def _style_snapshot_panel_like_fig13(
     xlabel: str = r"Wavenumber, $k$",
     ylabel: str = r"Growth rate, $\sigma$",
 ):
+    """13_Figure_age_related_visibility.py のパネル体裁に合わせる。"""
     ax.set_xlim(xlim[0], xlim[1])
     if ylim is not None:
         ax.set_ylim(ylim[0], ylim[1])
@@ -434,7 +483,7 @@ def _style_snapshot_panel_like_fig13(
     else:
         ax.set_ylabel("")
         ax.tick_params(axis="y", labelleft=False)
-    ax.grid(True, alpha=0.3)             
+    ax.grid(True, alpha=0.3)  # パネル a と同様
     ax.set_box_aspect(1)
 
 
@@ -444,9 +493,16 @@ def _add_snapshot_mode_xlabels(
     k_max_disp: float,
     k_vals: np.ndarray,
     sigma: np.ndarray,
+    *,
+    label_xy_by_n: dict[int, tuple[float, float]] | None = None,
 ) -> None:
-    y_on_axis = float(ax.get_ylim()[0])
+    """x 軸付近に n=1,2,… を斜め表示（σ(k_n) が表示 y 範囲内のモードのみ）。
+
+    label_xy_by_n: モード番号 → (k, σ) の明示位置。未指定は (k_n+0.01, ylim下端+0.50)。
+    """
     y_lo, y_hi = ax.get_ylim()
+    y_default = float(y_lo + 0.50)
+    overrides = label_xy_by_n or {}
     k_max = float(k_vals[-1]) if k_vals.size else 0.0
     for n_mode in _SNAPSHOT_MODE_NS:
         k_n = 2.0 * np.pi * n_mode / float(L0_val)
@@ -455,9 +511,13 @@ def _add_snapshot_mode_xlabels(
         sigma_n = float(np.interp(k_n, k_vals, sigma))
         if not (y_lo <= sigma_n <= y_hi):
             continue
+        if n_mode in overrides:
+            x_text, y_text = overrides[n_mode]
+        else:
+            x_text, y_text = k_n + 0.01, y_default
         ax.text(
-            k_n+0.01,                                     
-            y_on_axis+0.50,                               
+            float(x_text),
+            float(y_text),
             rf"$n={n_mode}$",
             ha="center",
             va="bottom",
@@ -473,6 +533,7 @@ def _add_snapshot_mode_xlabels(
 def _plot_snapshot_curve(
     ax, k_vals: np.ndarray, sigma: np.ndarray, L0_val: float, *, y_range
 ) -> None:
+    """σ(k) 点線 + n=1,2,… 上の丸（σ<0: 白抜き、σ≥0: 塗り、最大モードは大）。"""
     plot_dispersion_curve(
         ax,
         k_vals,
@@ -481,6 +542,7 @@ def _plot_snapshot_curve(
         lw=_SNAPSHOT_LINE_LW,
         linestyle="--",
         zorder=3,
+        clip_on=True,
     )
     mode_pts, n_peak = collect_mode_points(
         k_vals,
@@ -565,7 +627,6 @@ def _render_dispersion_snapshot_panels(
         from simulation.Figure_h_evolution_and_spacetime import (
             _THREE_SNAPSHOT_EQUAL_FIGSIZE,
             align_axes_to_three_snapshot_equal_boxes,
-            apply_shared_horizontal_left_ylabel,
             apply_three_snapshot_equal_layout_pads,
         )
 
@@ -605,7 +666,15 @@ def _render_dispersion_snapshot_panels(
         _plot_snapshot_curve(
             ax, k_vals, sig, L0_val, y_range=ylim_snap
         )
-        _add_snapshot_mode_xlabels(ax, L0_val, xlim_snap[1], k_vals, sig)
+        # Left panel: n=4 at (k=0.28, σ=-4); others default.
+        _add_snapshot_mode_xlabels(
+            ax,
+            L0_val,
+            xlim_snap[1],
+            k_vals,
+            sig,
+            label_xy_by_n=({4: (0.295, -4.5)} if i_ax == 0 else None),
+        )
         ax.set_title(
             t_subtitle,
             fontsize=text_fontsize,
@@ -617,7 +686,6 @@ def _render_dispersion_snapshot_panels(
 
     if match_three_snapshot_equal_boxes:
         align_axes_to_three_snapshot_equal_boxes(fig, axes)
-        apply_shared_horizontal_left_ylabel(axes[0])
         fig.canvas.draw()
         for i_ax, ax in enumerate(axes):
             bbox = ax.get_window_extent()
@@ -648,6 +716,7 @@ def make_dispersion_snapshots_figure(
     age_offset: float | None = None,
     meta=None,
 ):
+    """4フェーズの σ(k) スナップショットを横並びで保存。"""
     t_sim, k_vals, xlim_snap, snapshots, sigma_all = _prepare_dispersion_snapshot_data(
         t_saved,
         P_saved,
@@ -692,6 +761,7 @@ def make_dispersion_snapshots_three_stages_figure(
     age_offset: float | None = None,
     meta=None,
 ):
+    """Pre-buckling / Super-exponent growth / Slow growth の3パネル σ(k) スナップショット。"""
     if age_offset is None and meta is not None:
         age_offset = age_offset_from_meta(meta)
 
@@ -733,9 +803,11 @@ def make_dispersion_snapshots_three_stages_figure(
     )
     from simulation.Figure_h_evolution_and_spacetime import (
         apply_five_figure_label_sizes,
+        apply_shared_horizontal_left_ylabel,
     )
 
     apply_five_figure_label_sizes(fig)
+    apply_shared_horizontal_left_ylabel(fig.axes[0])
     save_figure_and_show(fig, out_pdf_path)
     return snapshots
 
@@ -747,7 +819,7 @@ def main():
     P_cr = 2.0 * (k_s * EI) ** 0.5
 
     fig_dir = get_figures_dir()
-    print(f"Figures saved to: {fig_dir}")
+    print(f"図の保存先: {fig_dir}")
 
     mu = mu_from_meta(meta)
 
