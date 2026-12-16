@@ -130,8 +130,9 @@ Shipped summaries under `data/validation/` (large per-case Monte Carlo dumps omi
 | `length_selection_metadata.json` | Formal Suite B settings (`n_per_replicate=500`, `n_replicates=20`, `seed=0`) |
 
 Regenerate with scripts under `07_validation/` / `06_periodic_wave/sin_trend/`
-(`10_*`–`14_*` runners). Prefer paper settings over script defaults (Suite B default
-may be 200 cases; paper uses **500**).
+(`10_*`–`14_*` runners). Suite B CLI defaults match the paper
+(`--seed 0 --n-replicates 20 --n-per-replicate 500`; clinical CSV under
+`data/periodic_wave/`).
 
 ## Numerical simulation
 

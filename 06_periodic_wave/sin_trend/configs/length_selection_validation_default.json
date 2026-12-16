@@ -60,7 +60,7 @@
   },
   "suite_B": {
     "enabled": true,
-    "clinical_csv": "results/analysis/sin_trend/run_154_baseline_v2_r0/baseline/IXI_HH_sin_trend_analysis_dataset.csv",
+    "clinical_csv": "data/periodic_wave/IXI_HH_sin_trend_analysis_dataset.csv",
     "population_mode": "pre_selection",
     "dl_pairing": [
       "paired",

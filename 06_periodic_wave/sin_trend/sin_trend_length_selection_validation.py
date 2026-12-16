@@ -43,8 +43,7 @@ from sin_trend_synthetic import (
 _HERE = Path(__file__).resolve().parent
 DEFAULT_CONFIG_PATH = _HERE / "configs" / "length_selection_validation_default.json"
 DEFAULT_CLINICAL_CSV_REL = Path(
-    "results/analysis/sin_trend/run_154_baseline_v2_r0/baseline/"
-    "IXI_HH_sin_trend_analysis_dataset.csv"
+    "data/periodic_wave/IXI_HH_sin_trend_analysis_dataset.csv"
 )
 
 

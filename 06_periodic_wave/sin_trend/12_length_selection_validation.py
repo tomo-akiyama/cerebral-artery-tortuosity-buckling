@@ -52,8 +52,9 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--suite", default="all", choices=["all", "A", "B", "smoke", "crosscheck36"])
     p.add_argument("--config", type=Path)
-    p.add_argument("--seed", type=int, default=20261027)
-    # None distinguishes omitted defaults from an explicitly requested 20 / 200 in smoke.
+    # Paper Suite B defaults: seed=0, 20 replicates × 500 curves.
+    p.add_argument("--seed", type=int, default=0)
+    # None distinguishes omitted defaults from an explicitly requested smoke size.
     p.add_argument("--n-replicates", type=int, default=None)
     p.add_argument("--n-per-replicate", type=int, default=None)
     p.add_argument("--n-workers", type=int, default=1)
@@ -194,7 +195,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         vcfg = apply_smoke_overrides(vcfg)
     suite = "all" if smoke else args.suite
     nr = args.n_replicates if args.n_replicates is not None else (2 if smoke else 20)
-    npop = args.n_per_replicate if args.n_per_replicate is not None else (12 if smoke else 200)
+    npop = args.n_per_replicate if args.n_per_replicate is not None else (12 if smoke else 500)
     if min(nr, npop, args.n_workers) < 1:
         raise ValueError("n-replicates, n-per-replicate and n-workers must be positive")
     meas_cfg = measurement_config_from_validation_cfg(vcfg)

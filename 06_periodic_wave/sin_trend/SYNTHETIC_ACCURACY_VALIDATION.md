@@ -94,14 +94,15 @@ From the clinical pre-selection pool, extract usable \(D\) and \(L_{\mathrm{base
 | D–L pairing | `paired`, `shuffled_DL` |
 | \(\lambda\) scenarios | (i) \(\lambda=kD\) (\(k=17.4\), \(Z=0\)); (ii) \(\lambda=kD\,e^{Z}\), \(Z\sim\mathcal N(0,0.2^2)\); (iii) independent permute of (i) |
 | background | straight only |
-| MC | default 20 replicates × 200 (depends on production settings; e.g. 500×20) |
+| MC | default **20** replicates × **500** (`seed=0`; smoke uses smaller counts) |
 
 Generation-length tolerance is `length_atol_mm + length_rtol * L0_target` (default 0.05 mm). Failures outside tolerance are recorded as generation failures.
 
 ```bash
 python 06_periodic_wave/sin_trend/11_synthetic_accuracy_validation.py --part 4 \
-  --seed 0 --n-replicates 20 --n-per-replicate 500 --n-workers 4 \
-  --run-id lengthsel_B_<tag>
+  --n-workers 4 --run-id lengthsel_B_<tag>
+# defaults: --seed 0 --n-replicates 20 --n-per-replicate 500
+# clinical CSV: data/periodic_wave/IXI_HH_sin_trend_analysis_dataset.csv
 # equivalent: python 06_periodic_wave/sin_trend/12_length_selection_validation.py --suite B ...
 ```
 

@@ -65,7 +65,7 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     p.add_argument("--no-plots", action="store_true")
     p.add_argument("--quiet", action="store_true")
     p.add_argument("--run-id", default=None)
-    p.add_argument("--seed", type=int, default=20261027)
+    p.add_argument("--seed", type=int, default=0)
     p.add_argument("--n-replicates", type=int, default=None)
     p.add_argument("--n-per-replicate", type=int, default=None)
     p.add_argument("--n-workers", type=int, default=1)
