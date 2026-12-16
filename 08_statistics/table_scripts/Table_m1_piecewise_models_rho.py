@@ -16,7 +16,12 @@ if str(TABLES_ROOT) not in sys.path:
     sys.path.insert(0, str(TABLES_ROOT))
 
 from table_format import format_exploratory_p, format_magnitude_latex  # noqa: E402
-IN_CSV = STATISTICS_ROOT / "results" / "rho_candidate_breakpoint_piecewise_table.csv"
+IN_CSV = (
+    STATISTICS_ROOT.parent
+    / "data"
+    / "statistics"
+    / "rho_candidate_breakpoint_piecewise_table.csv"
+)
 OUT_TEX = TABLES_ROOT / "Table_m1_piecewise_models_rho.tex"
 
 
