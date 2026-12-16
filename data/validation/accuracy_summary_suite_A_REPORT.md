@@ -10,7 +10,7 @@
 - Acceptance still requires estimated cycles `coverage_hat >= 1.5` via production `classify_row`.
 
 - Elapsed: 35.2 s; rows: 432
-- Config: <local-path> 系統解剖研究室/10 Geometric analysis 220401-/cerebral_artery_bucling_project/analysis_code/sin_trend_v2/configs/length_selection_validation_default.json
+- Config: `06_periodic_wave/sin_trend/configs/length_selection_validation_default.json`
 - Config sha256: 27ae56ac89bb2e443e1401cff47d04bf4fef6cd310ee599087fcc030345e6ee7
 
 ## Length definitions

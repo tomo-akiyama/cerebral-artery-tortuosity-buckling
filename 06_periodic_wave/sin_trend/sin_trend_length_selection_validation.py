@@ -47,6 +47,18 @@ DEFAULT_CLINICAL_CSV_REL = Path(
     "IXI_HH_sin_trend_analysis_dataset.csv"
 )
 
+
+def path_for_report(path: Path | str, project_root: Optional[Path] = None) -> str:
+    """Repo-relative POSIX path for reports (never emit absolute local folders)."""
+    p = Path(path).expanduser().resolve()
+    root = (
+        Path(project_root) if project_root is not None else project_root_from_here(__file__)
+    ).resolve()
+    try:
+        return p.relative_to(root).as_posix()
+    except ValueError:
+        return p.name
+
 VALIDATION_SOURCE_FILES = tuple(sorted(set(MEASUREMENT_SOURCE_FILES) | {
     "sin_trend_length_selection_validation.py",
     "12_length_selection_validation.py",
@@ -110,7 +122,7 @@ def load_config(path: Optional[Path] = None) -> Dict[str, Any]:
     p = Path(path) if path is not None else DEFAULT_CONFIG_PATH
     with open(p, "r", encoding="utf-8") as f:
         cfg = json.load(f)
-    cfg["_config_path"] = str(p.resolve())
+    cfg["_config_path"] = path_for_report(p)
     cfg["_config_sha256"] = sha256_file(p)
     return cfg
 
@@ -765,7 +777,7 @@ def load_clinical_DL_pool(
     return ClinicalPool(
         D_mm=D,
         L0_proxy_mm=L0,
-        source_csv=str(path.resolve()),
+        source_csv=path_for_report(path),
         source_sha256=sha256_file(path),
         n_total=n_total,
         n_usable=int(ok.sum()),
