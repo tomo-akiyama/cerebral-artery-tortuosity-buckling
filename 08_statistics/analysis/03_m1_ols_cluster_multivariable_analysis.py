@@ -199,11 +199,14 @@ def candidate_breakpoint_piecewise_table(
         b_change = float(res_pw.params["AGE_post"])
         b_post = b_pre + b_change
         wald_stat, wald_p = wald_test_zero(res_pw, "AGE_post")
+        ci_change = res_pw.conf_int().loc["AGE_post"]
         rows.append(
             {
                 "breakpoint": float(bp),
                 "pre_breakpoint_slope_beta1": b_pre,
                 "slope_change_beta2": b_change,
+                "slope_change_beta2_ci_low": float(ci_change[0]),
+                "slope_change_beta2_ci_high": float(ci_change[1]),
                 "post_breakpoint_slope_beta1_plus_beta2": b_post,
                 "wald_chi2_beta2_unadjusted_exploratory": wald_stat,
                 "wald_p_beta2_unadjusted_exploratory": wald_p,
