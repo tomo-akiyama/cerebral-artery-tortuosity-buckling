@@ -4,14 +4,10 @@
 from __future__ import annotations
 
 import os
-import sys
 
 import numpy as np
 import pandas as pd
 from scipy.stats import shapiro
-
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from normality_diagnostics import show_shapiro_diagnostic_plots
 
 # Path to the csv file
 project_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -160,11 +156,3 @@ for r in rows:
     print(f"  n = {r['n']}; W = {r['W']:.4f}; p = {r['p']:.4g}  →  {verdict}")
     if r["note"]:
         print(f"  note: {r['note']}")
-
-                                        
-    show_shapiro_diagnostic_plots(
-        df[r["column"]],
-        r["variable"],
-        mean=r["mean"],
-        median=r["median"],
-    )
