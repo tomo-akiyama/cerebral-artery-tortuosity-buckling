@@ -87,7 +87,9 @@ _CONSTRAINED_LAYOUT_W_PAD = 0.06
 _CONSTRAINED_LAYOUT_H_PAD = 0.10
 # パネル e（左端）左 y 軸ラベルと軸線の距離（pt）
 _LEFT_YLABEL_LABELPAD = 6.0
-_SNAPSHOT_LINE_LW = 2.0
+_SNAPSHOT_LINE_LW = 1.2
+# Slightly lighter than plot_config.lightgray_color for dashed σ(k) curves.
+_SNAPSHOT_DASH_COLOR = "#b0b0b0"
 _SNAPSHOT_XTICK_STEP = 0.1
 DEFAULT_MODE_NS: Tuple[int, ...] = (1, 2, 3, 4, 5, 6)
 _SNAPSHOT_MODE_NS = DEFAULT_MODE_NS
@@ -538,7 +540,7 @@ def _plot_snapshot_curve(
         ax,
         k_vals,
         sigma,
-        color=lightgray_color,
+        color=_SNAPSHOT_DASH_COLOR,
         lw=_SNAPSHOT_LINE_LW,
         linestyle="--",
         zorder=3,
